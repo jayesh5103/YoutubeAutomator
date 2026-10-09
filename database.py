@@ -122,6 +122,17 @@ def init_db():
     )
     ''')
     
+    # Deletion log table
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS deletion_logs (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        pipeline_id  INTEGER,
+        entity_type  TEXT NOT NULL,
+        reason       TEXT NOT NULL,
+        deleted_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+
     conn.commit()
     conn.close()
 
@@ -480,10 +491,73 @@ def get_pipeline_logs(pipeline_id: int = None, stage: str = None, level: str = N
     conn.close()
     return [dict(r) for r in rows]
 
+def log_deletion(pipeline_id: int, entity_type: str, reason: str):
+    """
+    Logs the reason for a deletion action (e.g., rejecting a video or discarding a draft).
+    
+    Args:
+        pipeline_id (int): The ID of the pipeline being deleted or rejected.
+        entity_type (str): What is being deleted (e.g., 'SCRIPT', 'VIDEO').
+        reason (str): The user-provided reason for this action.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('''
+    INSERT INTO deletion_logs (pipeline_id, entity_type, reason, deleted_at)
+    VALUES (?, ?, ?, ?)
+    ''', (pipeline_id, entity_type, reason, datetime.now()))
+    conn.commit()
+    conn.close()
+
+
+import sqlite3
+import os
+
+def delete_pipeline(pipeline_id: int, reason: str = "No reason provided"):
+    """
+    Completely removes a video pipeline and all its associated data from the database.
+    Also removes the physical video and thumbnail files if they exist.
+    
+    Args:
+        pipeline_id (int): The ID of the pipeline to delete.
+        reason (str): The user-provided reason for deletion, which will be logged.
+    """
+    # Log the deletion before removing the data
+    log_deletion(pipeline_id, 'PIPELINE_DELETION', reason)
+
+    # Fetch paths to delete files
+    from database import DB_PATH
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT video_path, thumbnail_path FROM video_pipeline WHERE id = ?", (pipeline_id,))
+    row = cursor.fetchone()
+    
+    if row:
+        video_path, thumbnail_path = row
+        if video_path and os.path.exists(video_path):
+            try:
+                os.remove(video_path)
+            except:
+                pass
+        if thumbnail_path and os.path.exists(thumbnail_path):
+            try:
+                os.remove(thumbnail_path)
+            except:
+                pass
+
+    # Delete related records
+    cursor.execute("DELETE FROM script_edit_history WHERE pipeline_id = ?", (pipeline_id,))
+    cursor.execute("DELETE FROM beat_versions WHERE pipeline_id = ?", (pipeline_id,))
+    cursor.execute("DELETE FROM timeline_edits WHERE pipeline_id = ?", (pipeline_id,))
+    cursor.execute("DELETE FROM pipeline_log WHERE pipeline_id = ?", (pipeline_id,))
+    cursor.execute("DELETE FROM video_pipeline WHERE id = ?", (pipeline_id,))
+
+    conn.commit()
+    conn.close()
+
 if __name__ == "__main__":
     init_db()
     print("Database initialized.")
     print("\nNiche Performance:")
     for n in learn_best_niches():
         print(f"  {n['niche']}: Score {n['score']:.1f} | Avg Views: {n['avg_views']}")
-

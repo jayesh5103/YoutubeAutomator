@@ -8,7 +8,23 @@ import logging
 from contextlib import contextmanager
 from database import log_pipeline_event
 
+import os
+
+# Configure detailed logging with timestamps
+log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+logging.basicConfig(
+    filename=os.path.join(os.path.dirname(os.path.abspath(__file__)), "automation.log"),
+    level=logging.INFO,
+    format=log_format,
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+
+# Also add a stream handler if not present to output to console
 logger = logging.getLogger("YoutubeAutomator")
+if not logger.handlers:
+    ch = logging.StreamHandler()
+    ch.setFormatter(logging.Formatter(log_format))
+    logger.addHandler(ch)
 
 @contextmanager
 def stage_timer(pipeline_id: int | None, stage: str):

@@ -8,7 +8,7 @@ if sys.prefix != expected_venv and os.path.exists(os.path.join(expected_venv, "b
     os.execv(os.path.join(expected_venv, "bin", "python3"), [os.path.join(expected_venv, "bin", "python3")] + sys.argv)
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 import customtkinter as ctk
 import threading
 import queue
@@ -35,17 +35,25 @@ try:
 except Exception:
     VLC_AVAILABLE = False
 
-# --- Custom Theme/Colors ---
-ACCENT_COLOR = "#6366f1"  # Indigo
-SUCCESS_COLOR = "#10b981" # Emerald
-WARNING_COLOR = "#f59e0b" # Amber
-ERROR_COLOR = "#ef4444"   # Rose
-BG_DARK = "#0f172a"       # Slate 900
-CARD_BG = "#1e293b"       # Slate 800
-SIDEBAR_BG = "#111827"    # Gray 900
+# --- Cute Pastel Theme/Colors ---
+ACCENT_COLOR = "#FF9EB5"       # Vibrant cute pink
+SUCCESS_COLOR = "#A8E6CF"      # Mint green
+WARNING_COLOR = "#FFD3B6"      # Peach
+ERROR_COLOR = "#FFAAA5"        # Soft red
+ERROR_HOVER = "#FF8882"
+BG_DARK = "#FDFBF7"            # Warm off-white background
+CARD_BG = "#FFFFFF"            # Pure white for cards
+SIDEBAR_BG = "#FFE5EC"         # Soft pastel pink
+BORDER_COLOR = "#F0E6EA"       # Subtle border
+BUTTON_GRAY = "#FFD1DC"        # Pastel pink button
+BUTTON_GRAY_HOVER = "#FFB6C1"  # Darker pastel pink hover
+TEXT_DARK = "#4A4A4A"          # Readable dark gray
+TEXT_MUTED = "#888888"         # Muted gray text
+INFO_COLOR = "#80B3FF"         # Soft blue
+PURPLE_COLOR = "#D1C4E9"       # Soft purple
 
-ctk.set_appearance_mode("Dark")
-ctk.set_default_color_theme("blue")
+ctk.set_appearance_mode("Light")
+# Note: we use system default font family, but we can set properties later.
 
 class ConsoleDirector:
     """Redirects stdout to a tkinter text widget."""
@@ -106,14 +114,14 @@ class App(ctk.CTk):
 
         self.sidebar_button_sync = ctk.CTkButton(self.sidebar_frame, text="Sync Metrics 🔄", 
                                                 height=40, font=ctk.CTkFont(weight="bold"),
-                                                fg_color=CARD_BG, border_width=1, border_color=ACCENT_COLOR,
-                                                hover_color="#334155",
+                                                fg_color=CARD_BG, border_width=0, border_color=ACCENT_COLOR,
+                                                hover_color=BUTTON_GRAY_HOVER,
                                                 command=self.sync_stats_event)
         self.sidebar_button_sync.grid(row=2, column=0, padx=20, pady=10)
 
         self.sidebar_button_quota = ctk.CTkButton(self.sidebar_frame, text="Groq Quota 📊", 
                                                  height=32, font=ctk.CTkFont(size=12),
-                                                 fg_color="transparent", border_width=1, border_color="#334155",
+                                                 fg_color="transparent", border_width=0, border_color=BORDER_COLOR,
                                                  command=self.check_quota_event)
         self.sidebar_button_quota.grid(row=3, column=0, padx=20, pady=10)
 
@@ -125,7 +133,7 @@ class App(ctk.CTk):
 
         self.sidebar_button_clear = ctk.CTkButton(self.sidebar_frame, text="Clear Console", 
                                                  height=32, font=ctk.CTkFont(size=12),
-                                                 fg_color="transparent", border_width=1, border_color="#334155",
+                                                 fg_color="transparent", border_width=0, border_color=BORDER_COLOR,
                                                  command=self.clear_logs)
         self.sidebar_button_clear.grid(row=5, column=0, padx=20, pady=10)
 
@@ -138,7 +146,7 @@ class App(ctk.CTk):
         self.appearance_mode_optionemenu.grid(row=9, column=0, padx=20, pady=(10, 20))
         self.appearance_mode_optionemenu.set("Dark")
 
-        self.version_label = ctk.CTkLabel(self.sidebar_frame, text="v6.0 - Review & Approval", font=ctk.CTkFont(size=10), text_color="gray")
+        self.version_label = ctk.CTkLabel(self.sidebar_frame, text="v6.0 - Review & Approval", font=ctk.CTkFont(size=10), text_color=TEXT_MUTED)
         self.version_label.grid(row=11, column=0, pady=20)
 
         # --- Main View Container ---
@@ -148,20 +156,20 @@ class App(ctk.CTk):
         self.main_container.grid_rowconfigure(1, weight=1)
 
         # Header Info
-        self.header_frame = ctk.CTkFrame(self.main_container, fg_color=CARD_BG, height=80, corner_radius=15)
+        self.header_frame = ctk.CTkFrame(self.main_container, fg_color=CARD_BG, height=80, corner_radius=25)
         self.header_frame.grid(row=0, column=0, sticky="ew", pady=(0, 20))
         
         self.channel_name_label = ctk.CTkLabel(self.header_frame, text="Channel: Connecting...", font=ctk.CTkFont(size=20, weight="bold"))
         self.channel_name_label.pack(side="left", padx=30, pady=15)
         
-        self.subscriber_label = ctk.CTkLabel(self.header_frame, text="-- Subscribers", font=ctk.CTkFont(size=15), text_color="#94a3b8")
+        self.subscriber_label = ctk.CTkLabel(self.header_frame, text="-- Subscribers", font=ctk.CTkFont(size=15), text_color=TEXT_MUTED)
         self.subscriber_label.pack(side="left", padx=10, pady=15)
 
         self.status_indicator = ctk.CTkLabel(self.header_frame, text="● IDLE", text_color=SUCCESS_COLOR, font=ctk.CTkFont(size=14, weight="bold"))
         self.status_indicator.pack(side="right", padx=30, pady=15)
 
         # --- Tab View ---
-        self.tabview = ctk.CTkTabview(self.main_container, corner_radius=15, fg_color=CARD_BG, segmented_button_selected_color=ACCENT_COLOR)
+        self.tabview = ctk.CTkTabview(self.main_container, corner_radius=25, fg_color=CARD_BG, segmented_button_selected_color=ACCENT_COLOR)
         self.tabview.grid(row=1, column=0, sticky="nsew")
         self.tabview.add("📊 Dashboard")
         self.tabview.add("⚡ Control Center")
@@ -187,21 +195,39 @@ class App(ctk.CTk):
         
         self.update_dashboard()
         self.auto_refresh_loop()
-        print(f"[{datetime.now().strftime('%H:%M:%S')}] 🚀 DSA Coding Studio initialized with Mandatory Review & Approval Gate.")
+        
+        # Start animations
+        self._button_pulse_state = 0
+        self.animate_run_button()
+        
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] 🚀 Coding Studio initialized in Cute Minimal Mode ✨.")
+
+    # ── Animation Loops ──────────────────────────────────────────────────────
+    def animate_run_button(self):
+        """Creates a smooth pulsing effect for the run button when idle."""
+        if self.sidebar_button_run.cget("state") == "normal":
+            # Pulse between ACCENT_COLOR and a slightly lighter shade
+            if self._button_pulse_state == 0:
+                self.sidebar_button_run.configure(fg_color="#FFB6C1")
+                self._button_pulse_state = 1
+            else:
+                self.sidebar_button_run.configure(fg_color=ACCENT_COLOR)
+                self._button_pulse_state = 0
+        self.after(800, self.animate_run_button)
 
     # ── Dashboard Tab ────────────────────────────────────────────────────────
     def _build_dashboard_tab(self):
         self.tab_dash = self.tabview.tab("📊 Dashboard")
-        self.tab_dash.grid_columnconfigure(0, weight=1)
+        self.tab_dash.grid_columnconfigure((0, 1), weight=1)
         self.tab_dash.grid_rowconfigure(1, weight=1)
 
         self.stats_grid = ctk.CTkFrame(self.tab_dash, fg_color="transparent")
-        self.stats_grid.grid(row=0, column=0, sticky="ew", padx=10, pady=10)
+        self.stats_grid.grid(row=0, column=0, columnspan=2, sticky="ew", padx=10, pady=10)
         self.stats_grid.grid_columnconfigure((0,1,2,3), weight=1)
 
         def create_stat_card(parent, title, color):
-            card = ctk.CTkFrame(parent, fg_color="#1e293b", border_width=1, border_color="#334155", corner_radius=12)
-            lbl_title = ctk.CTkLabel(card, text=title, font=ctk.CTkFont(size=13), text_color="#94a3b8")
+            card = ctk.CTkFrame(parent, fg_color=CARD_BG, border_width=0, border_color=BORDER_COLOR, corner_radius=25)
+            lbl_title = ctk.CTkLabel(card, text=title, font=ctk.CTkFont(size=13), text_color=TEXT_MUTED)
             lbl_title.pack(pady=(15, 0))
             lbl_val = ctk.CTkLabel(card, text="0", font=ctk.CTkFont(size=26, weight="bold"), text_color=color)
             lbl_val.pack(pady=(5, 15))
@@ -219,9 +245,13 @@ class App(ctk.CTk):
         self.quota_val = create_stat_card(self.stats_grid, "DAILY QUOTA", WARNING_COLOR)
         self.quota_val.master.grid(row=0, column=3, padx=10, pady=10, sticky="ew")
 
-        self.video_scroll = ctk.CTkScrollableFrame(self.tab_dash, label_text="Recent Content Performance", 
-                                                 fg_color="#0f172a", label_font=ctk.CTkFont(weight="bold"))
+        self.video_scroll = ctk.CTkScrollableFrame(self.tab_dash, label_text="Recent Uploads", 
+                                                 fg_color=BG_DARK, label_font=ctk.CTkFont(weight="bold"))
         self.video_scroll.grid(row=1, column=0, sticky="nsew", padx=10, pady=10)
+
+        self.drafts_scroll = ctk.CTkScrollableFrame(self.tab_dash, label_text="Active Drafts & Pipelines", 
+                                                 fg_color=BG_DARK, label_font=ctk.CTkFont(weight="bold"))
+        self.drafts_scroll.grid(row=1, column=1, sticky="nsew", padx=10, pady=10)
 
     # ── Control Center Tab ───────────────────────────────────────────────────
     def _build_control_tab(self):
@@ -229,11 +259,11 @@ class App(ctk.CTk):
         self.tab_ctrl.grid_columnconfigure(0, weight=1)
         self.tab_ctrl.grid_rowconfigure(1, weight=1)
 
-        self.input_frame = ctk.CTkFrame(self.tab_ctrl, fg_color="#1e293b", corner_radius=10)
+        self.input_frame = ctk.CTkFrame(self.tab_ctrl, fg_color=CARD_BG, corner_radius=20)
         self.input_frame.grid(row=0, column=0, sticky="ew", padx=10, pady=10)
         
         self.topic_entry = ctk.CTkEntry(self.input_frame, placeholder_text="e.g. Binary Search, DP on Trees, Graph BFS/DFS", 
-                                       width=400, height=40, border_width=1, fg_color="#0f172a")
+                                       width=400, height=40, border_width=0, fg_color=BG_DARK)
         self.topic_entry.pack(side="left", padx=20, pady=15)
 
         def get_niche_files():
@@ -244,8 +274,17 @@ class App(ctk.CTk):
             
         self.niche_var = ctk.StringVar(value="coding.yaml")
         self.niche_menu = ctk.CTkOptionMenu(self.input_frame, variable=self.niche_var, values=get_niche_files(), 
-                                           height=40, fg_color="#334155", button_color=ACCENT_COLOR)
+                                           height=40, fg_color=BUTTON_GRAY, button_color=ACCENT_COLOR)
         self.niche_menu.pack(side="left", padx=10)
+
+        # Niche Tooltip/Info
+        self.niche_info_btn = ctk.CTkButton(self.input_frame, text="(?)", width=30, height=30, fg_color="transparent", 
+                                            hover_color=BUTTON_GRAY_HOVER, command=lambda: messagebox.showinfo("Niche Info", "Select the target niche for this video. Niches define the topics, tone, and audience for the generated content."))
+        self.niche_info_btn.pack(side="left", padx=(0, 10))
+
+        self.btn_set_dir = ctk.CTkButton(self.input_frame, text="Set Output Dir 📁", width=120, height=40,
+                                         fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER, command=self.set_output_dir_event)
+        self.btn_set_dir.pack(side="left", padx=10)
 
         self.video_type_var = ctk.StringVar(value="short")
         self.short_radio = ctk.CTkRadioButton(self.input_frame, text="⚡ Short (60s)",
@@ -254,13 +293,13 @@ class App(ctk.CTk):
         self.short_radio.pack(side="left", padx=8)
 
         self.stop_btn = ctk.CTkButton(self.input_frame, text="Force Stop ⏹", width=120, height=40,
-                                     fg_color="#b91c1c", hover_color="#991b1b", font=ctk.CTkFont(weight="bold"),
+                                     fg_color=ERROR_COLOR, hover_color=ERROR_HOVER, font=ctk.CTkFont(weight="bold"),
                                      command=self.stop_processes_event)
         self.stop_btn.pack(side="right", padx=20)
 
-        self.log_textbox = ctk.CTkTextbox(self.tab_ctrl, state="disabled", fg_color="#020617", 
-                                         text_color="#94a3b8", font=ctk.CTkFont(family="Cascadia Code", size=12),
-                                         border_width=1, border_color="#1e293b")
+        self.log_textbox = ctk.CTkTextbox(self.tab_ctrl, state="disabled", fg_color=BG_DARK, 
+                                         text_color=TEXT_MUTED, font=ctk.CTkFont(family="Cascadia Code", size=12),
+                                         border_width=0, border_color=BORDER_COLOR)
         self.log_textbox.grid(row=1, column=0, sticky="nsew", padx=10, pady=10)
 
     # ── Script Review Tab ────────────────────────────────────────────────────
@@ -270,11 +309,11 @@ class App(ctk.CTk):
         self.tab_script.grid_rowconfigure(0, weight=1)
 
         # Left Queue
-        self.script_queue_frame = ctk.CTkScrollableFrame(self.tab_script, label_text="Scripts for Review", width=240, fg_color="#0f172a")
+        self.script_queue_frame = ctk.CTkScrollableFrame(self.tab_script, label_text="Scripts for Review", width=240, fg_color=BG_DARK)
         self.script_queue_frame.grid(row=0, column=0, sticky="nsew", padx=(10, 5), pady=10)
 
         # Main Panel
-        self.script_main_frame = ctk.CTkFrame(self.tab_script, fg_color=CARD_BG, corner_radius=10)
+        self.script_main_frame = ctk.CTkFrame(self.tab_script, fg_color=CARD_BG, corner_radius=20)
         self.script_main_frame.grid(row=0, column=1, sticky="nsew", padx=(5, 10), pady=10)
         self.script_main_frame.grid_columnconfigure(0, weight=1)
         self.script_main_frame.grid_rowconfigure(1, weight=1)
@@ -284,7 +323,7 @@ class App(ctk.CTk):
         self.script_header_lbl.grid(row=0, column=0, padx=20, pady=15, sticky="w")
 
         # Scrollable Beats Container
-        self.script_beats_scroll = ctk.CTkScrollableFrame(self.script_main_frame, fg_color="#0f172a")
+        self.script_beats_scroll = ctk.CTkScrollableFrame(self.script_main_frame, fg_color=BG_DARK)
         self.script_beats_scroll.grid(row=1, column=0, sticky="nsew", padx=15, pady=10)
         self.script_beat_widgets = []
 
@@ -292,8 +331,11 @@ class App(ctk.CTk):
         self.script_action_bar = ctk.CTkFrame(self.script_main_frame, fg_color="transparent")
         self.script_action_bar.grid(row=2, column=0, sticky="ew", padx=15, pady=15)
 
-        self.btn_save_script = ctk.CTkButton(self.script_action_bar, text="Save Script Draft 💾", fg_color="#334155", hover_color="#475569", command=self.save_script_draft_event)
+        self.btn_save_script = ctk.CTkButton(self.script_action_bar, text="Save Script Draft 💾", fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER, command=self.save_script_draft_event)
         self.btn_save_script.pack(side="left", padx=5)
+
+        self.btn_delete_script = ctk.CTkButton(self.script_action_bar, text="Delete/Discard 🗑", fg_color=ERROR_COLOR, hover_color=ERROR_HOVER, command=self.delete_script_event)
+        self.btn_delete_script.pack(side="left", padx=5)
 
         self.btn_approve_script = ctk.CTkButton(self.script_action_bar, text="Approve & Render All 🚀", fg_color=ACCENT_COLOR, hover_color="#4f46e5", font=ctk.CTkFont(weight="bold"), command=self.approve_script_event)
         self.btn_approve_script.pack(side="right", padx=5)
@@ -305,27 +347,36 @@ class App(ctk.CTk):
         self.tab_review.grid_rowconfigure(0, weight=1)
 
         # Left Queue Frame
-        self.review_queue_frame = ctk.CTkScrollableFrame(self.tab_review, label_text="Pending Approval Queue", width=250, fg_color="#0f172a")
+        self.review_queue_frame = ctk.CTkScrollableFrame(self.tab_review, label_text="Pending Approval Queue", width=250, fg_color=BG_DARK)
         self.review_queue_frame.grid(row=0, column=0, sticky="nsew", padx=(10, 5), pady=10)
 
         # Right Main Panel
-        self.review_main_frame = ctk.CTkFrame(self.tab_review, fg_color=CARD_BG, corner_radius=10)
+        self.review_main_frame = ctk.CTkFrame(self.tab_review, fg_color=CARD_BG, corner_radius=20)
         self.review_main_frame.grid(row=0, column=1, sticky="nsew", padx=(5, 10), pady=10)
         self.review_main_frame.grid_columnconfigure((0, 1), weight=1)
         self.review_main_frame.grid_rowconfigure(1, weight=1)
 
         # Top Section: Video Preview + Metadata
-        self.preview_container = ctk.CTkFrame(self.review_main_frame, fg_color="#0f172a", height=280)
+        self.preview_container = ctk.CTkFrame(self.review_main_frame, fg_color=BG_DARK, height=280)
         self.preview_container.grid(row=0, column=0, sticky="nsew", padx=10, pady=10)
 
         self.lbl_preview_title = ctk.CTkLabel(self.preview_container, text="📹 Video Preview", font=ctk.CTkFont(size=14, weight="bold"))
         self.lbl_preview_title.pack(pady=5)
 
-        self.btn_open_external_player = ctk.CTkButton(self.preview_container, text="▶️ Play Video", fg_color="#dc2626", hover_color="#b91c1c", command=self.play_video_event)
+        self.btn_open_external_player = ctk.CTkButton(self.preview_container, text="▶️ Play Video", fg_color=ERROR_COLOR, hover_color="#b91c1c", command=self.play_video_event)
         self.btn_open_external_player.pack(pady=20)
+        
+        self.btn_reveal_finder = ctk.CTkButton(
+            self.preview_container, 
+            text="📂 Edit in External App (Finder)", 
+            fg_color=BUTTON_GRAY, 
+            hover_color=BUTTON_GRAY_HOVER, 
+            command=self.reveal_video_event
+        )
+        self.btn_reveal_finder.pack(pady=(0, 20))
 
         # Metadata Editor
-        self.metadata_container = ctk.CTkScrollableFrame(self.review_main_frame, label_text="Metadata & YouTube Details", fg_color="#0f172a")
+        self.metadata_container = ctk.CTkScrollableFrame(self.review_main_frame, label_text="Metadata & YouTube Details", fg_color=BG_DARK)
         self.metadata_container.grid(row=0, column=1, sticky="nsew", padx=10, pady=10)
 
         ctk.CTkLabel(self.metadata_container, text="Title:", font=ctk.CTkFont(size=11, weight="bold")).pack(anchor="w", padx=10)
@@ -341,7 +392,7 @@ class App(ctk.CTk):
         self.entry_meta_tags.pack(fill="x", padx=10, pady=(0, 10))
 
         # Middle Section: Timeline & Tools
-        self.timeline_tools_frame = ctk.CTkFrame(self.review_main_frame, fg_color="#0f172a")
+        self.timeline_tools_frame = ctk.CTkFrame(self.review_main_frame, fg_color=BG_DARK)
         self.timeline_tools_frame.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=10, pady=5)
         self.timeline_tools_frame.grid_columnconfigure(0, weight=1)
 
@@ -349,35 +400,38 @@ class App(ctk.CTk):
         self.lbl_timeline_title = ctk.CTkLabel(self.timeline_tools_frame, text="🎞️ Interactive Beat Timeline (Drag to trim/inspect)", font=ctk.CTkFont(size=12, weight="bold"))
         self.lbl_timeline_title.pack(anchor="w", padx=10, pady=(5, 0))
 
-        self.timeline_canvas = tk.Canvas(self.timeline_tools_frame, height=70, bg="#020617", highlightthickness=1, highlightbackground="#334155")
+        self.timeline_canvas = tk.Canvas(self.timeline_tools_frame, height=70, bg=BG_DARK, highlightthickness=1, highlightbackground="#334155")
         self.timeline_canvas.pack(fill="x", padx=10, pady=5)
 
         # Tools Sub-bar
         self.tools_sub_bar = ctk.CTkFrame(self.timeline_tools_frame, fg_color="transparent")
         self.tools_sub_bar.pack(fill="x", padx=10, pady=5)
 
-        self.btn_reassemble = ctk.CTkButton(self.tools_sub_bar, text="Reassemble Timeline ✂️", fg_color="#334155", hover_color="#475569", command=self.reassemble_timeline_event)
+        self.btn_reassemble = ctk.CTkButton(self.tools_sub_bar, text="Reassemble Timeline ✂️", fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER, command=self.reassemble_timeline_event)
         self.btn_reassemble.pack(side="left", padx=5)
 
         self.music_var = ctk.StringVar(value="Select Music Track")
         self.music_dropdown = ctk.CTkOptionMenu(self.tools_sub_bar, variable=self.music_var, values=self.get_music_files())
         self.music_dropdown.pack(side="left", padx=5)
 
-        self.btn_swap_music = ctk.CTkButton(self.tools_sub_bar, text="Swap Music 🎵", fg_color="#334155", hover_color="#475569", command=self.swap_music_event)
+        self.btn_swap_music = ctk.CTkButton(self.tools_sub_bar, text="Swap Music 🎵", fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER, command=self.swap_music_event)
         self.btn_swap_music.pack(side="left", padx=5)
 
-        self.btn_regen_captions = ctk.CTkButton(self.tools_sub_bar, text="Regenerate Captions 💬", fg_color="#334155", hover_color="#475569", command=self.regenerate_captions_event)
+        self.btn_regen_captions = ctk.CTkButton(self.tools_sub_bar, text="Regenerate Captions 💬", fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER, command=self.regenerate_captions_event)
         self.btn_regen_captions.pack(side="right", padx=5)
 
         # Bottom Action Buttons
         self.review_action_bar = ctk.CTkFrame(self.review_main_frame, fg_color="transparent")
         self.review_action_bar.grid(row=2, column=0, columnspan=2, sticky="ew", padx=15, pady=15)
 
-        self.btn_save_draft_review = ctk.CTkButton(self.review_action_bar, text="Save Draft 💾", fg_color="#334155", command=self.save_review_draft_event)
+        self.btn_save_draft_review = ctk.CTkButton(self.review_action_bar, text="Save Draft 💾", fg_color=BUTTON_GRAY, command=self.save_review_draft_event)
         self.btn_save_draft_review.pack(side="left", padx=5)
 
-        self.btn_reject_review = ctk.CTkButton(self.review_action_bar, text="Reject ❌", fg_color="#b91c1c", hover_color="#991b1b", command=self.reject_video_event)
+        self.btn_reject_review = ctk.CTkButton(self.review_action_bar, text="Reject ❌", fg_color=ERROR_COLOR, hover_color=ERROR_HOVER, command=self.reject_video_event)
         self.btn_reject_review.pack(side="left", padx=5)
+
+        self.btn_delete_video = ctk.CTkButton(self.review_action_bar, text="Delete/Discard 🗑", fg_color=ERROR_COLOR, hover_color=ERROR_HOVER, command=self.delete_video_event)
+        self.btn_delete_video.pack(side="left", padx=5)
 
         self.btn_approve_upload = ctk.CTkButton(self.review_action_bar, text="Approve & Upload to YouTube 🚀", fg_color=SUCCESS_COLOR, hover_color="#059669", font=ctk.CTkFont(weight="bold", size=14), command=self.approve_and_upload_event)
         self.btn_approve_upload.pack(side="right", padx=5)
@@ -395,7 +449,7 @@ class App(ctk.CTk):
         self.tab_logs.grid_rowconfigure(1, weight=1)
 
         # Filters Bar
-        self.logs_filter_bar = ctk.CTkFrame(self.tab_logs, fg_color="#1e293b", corner_radius=8)
+        self.logs_filter_bar = ctk.CTkFrame(self.tab_logs, fg_color=CARD_BG, corner_radius=20)
         self.logs_filter_bar.grid(row=0, column=0, sticky="ew", padx=10, pady=10)
 
         ctk.CTkLabel(self.logs_filter_bar, text="Stage:").pack(side="left", padx=(15, 5), pady=10)
@@ -408,14 +462,14 @@ class App(ctk.CTk):
         self.log_level_dropdown = ctk.CTkOptionMenu(self.logs_filter_bar, variable=self.log_level_var, values=["ALL", "INFO", "WARNING", "ERROR"], command=lambda _: self.refresh_logs_table())
         self.log_level_dropdown.pack(side="left", padx=5)
 
-        self.btn_export_csv = ctk.CTkButton(self.logs_filter_bar, text="Export CSV 📥", fg_color="#334155", hover_color="#475569", command=self.export_logs_csv_event)
+        self.btn_export_csv = ctk.CTkButton(self.logs_filter_bar, text="Export CSV 📥", fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER, command=self.export_logs_csv_event)
         self.btn_export_csv.pack(side="right", padx=15)
 
         self.btn_refresh_logs = ctk.CTkButton(self.logs_filter_bar, text="Refresh 🔄", fg_color=ACCENT_COLOR, command=self.refresh_logs_table)
         self.btn_refresh_logs.pack(side="right", padx=5)
 
         # Table View Container using ttk.Treeview
-        self.logs_tree_frame = ctk.CTkFrame(self.tab_logs, fg_color="#020617")
+        self.logs_tree_frame = ctk.CTkFrame(self.tab_logs, fg_color=BG_DARK)
         self.logs_tree_frame.grid(row=1, column=0, sticky="nsew", padx=10, pady=10)
         self.logs_tree_frame.grid_columnconfigure(0, weight=1)
         self.logs_tree_frame.grid_rowconfigure(0, weight=1)
@@ -457,10 +511,10 @@ class App(ctk.CTk):
         self.tab_learn.grid_columnconfigure((0, 1), weight=1)
         self.tab_learn.grid_rowconfigure(0, weight=1)
 
-        self.left_learn_frame = ctk.CTkScrollableFrame(self.tab_learn, label_text="System Preferences & Optimization", fg_color="#0f172a")
+        self.left_learn_frame = ctk.CTkScrollableFrame(self.tab_learn, label_text="System Preferences & Optimization", fg_color=BG_DARK)
         self.left_learn_frame.grid(row=0, column=0, sticky="nsew", padx=10, pady=10)
         
-        self.right_learn_frame = ctk.CTkScrollableFrame(self.tab_learn, label_text="Visual Sequences & Keywords", fg_color="#0f172a")
+        self.right_learn_frame = ctk.CTkScrollableFrame(self.tab_learn, label_text="Visual Sequences & Keywords", fg_color=BG_DARK)
         self.right_learn_frame.grid(row=0, column=1, sticky="nsew", padx=10, pady=10)
         
         self.learn_control_bar = ctk.CTkFrame(self.tab_learn, fg_color="transparent")
@@ -495,6 +549,7 @@ class App(ctk.CTk):
             threading.Thread(target=fetch_chan, daemon=True).start()
 
         conn = sqlite3.connect(database.DB_PATH)
+        conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*), SUM(views), SUM(likes) FROM videos")
         total_count, total_views, total_likes = cursor.fetchone()
@@ -509,23 +564,76 @@ class App(ctk.CTk):
 
         for widget in self.video_scroll.winfo_children(): widget.destroy()
         cursor.execute("SELECT video_id, title, niche, views, likes, comments, upload_time FROM videos ORDER BY upload_time DESC LIMIT 30")
-        for i, (vid, title, niche, views, likes, comments, utime) in enumerate(cursor.fetchall()):
-            row = ctk.CTkFrame(self.video_scroll, fg_color="#1e293b" if i % 2 == 0 else "transparent", corner_radius=8)
+        for i, row_data in enumerate(cursor.fetchall()):
+            vid = row_data["video_id"]
+            title = row_data["title"]
+            views = row_data["views"]
+            likes = row_data["likes"]
+            comments = row_data["comments"]
+            utime = row_data["upload_time"]
+
+            row = ctk.CTkFrame(self.video_scroll, fg_color=CARD_BG if i % 2 == 0 else "transparent", corner_radius=20)
             row.pack(fill="x", padx=10, pady=2)
             
-            ctk.CTkLabel(row, text=utime[:10], width=80, text_color="gray", font=ctk.CTkFont(size=11)).pack(side="left", padx=10)
+            ctk.CTkLabel(row, text=utime[:10], width=80, text_color=TEXT_MUTED, font=ctk.CTkFont(size=11)).pack(side="left", padx=10)
             ctk.CTkLabel(row, text=f"{title[:45]}...", width=280, anchor="w", font=ctk.CTkFont(weight="bold")).pack(side="left", padx=10)
             
             eng_rate = ((likes + comments) / views * 100) if views else 0
             
-            watch_btn = ctk.CTkButton(row, text="Play", width=50, height=24, fg_color="#dc2626", hover_color="#991b1b",
+            watch_btn = ctk.CTkButton(row, text="Play", width=50, height=24, fg_color=ERROR_COLOR, hover_color=ERROR_HOVER,
                                      command=lambda v=vid: webbrowser.open(f"https://youtu.be/{v}"))
             watch_btn.pack(side="right", padx=15, pady=5)
             
-            ctk.CTkLabel(row, text=f"{eng_rate:.1f}%", width=50, text_color="#a855f7").pack(side="right", padx=5)
-            ctk.CTkLabel(row, text=f"❤️ {likes}", width=60, text_color=SUCCESS_COLOR).pack(side="right", padx=5)
-            ctk.CTkLabel(row, text=f"👁️ {views}", width=60, text_color="#38bdf8").pack(side="right", padx=5)
+            ctk.CTkLabel(row, text=f"{eng_rate:.1f}%", width=50, text_color=PURPLE_COLOR).pack(side="right", padx=5)
+            ctk.CTkLabel(row, text=f"❤️ Likes: {likes}", width=80, text_color=SUCCESS_COLOR, font=ctk.CTkFont(weight="bold")).pack(side="right", padx=5)
+            ctk.CTkLabel(row, text=f"👁️ Views: {views}", width=90, text_color=INFO_COLOR).pack(side="right", padx=5)
+
+        # Active Pipelines & Drafts
+        for widget in self.drafts_scroll.winfo_children(): widget.destroy()
+        cursor.execute("SELECT id, topic, status, video_path, updated_at FROM video_pipeline WHERE status != 'UPLOADED' ORDER BY updated_at DESC LIMIT 30")
+        for i, row_data in enumerate(cursor.fetchall()):
+            pid = row_data["id"]
+            topic = row_data["topic"]
+            status = row_data["status"]
+            vpath = row_data["video_path"]
+
+            row = ctk.CTkFrame(self.drafts_scroll, fg_color=CARD_BG if i % 2 == 0 else "transparent", corner_radius=20)
+            row.pack(fill="x", padx=10, pady=2)
+
+            ctk.CTkLabel(row, text=f"#{pid}", width=40, text_color=TEXT_MUTED, font=ctk.CTkFont(size=11)).pack(side="left", padx=5)
+            ctk.CTkLabel(row, text=f"{topic[:35]}...", width=220, anchor="w", font=ctk.CTkFont(weight="bold")).pack(side="left", padx=5)
+
+            if "REVIEW" in status:
+                color = WARNING_COLOR
+            elif status == "APPROVED":
+                color = SUCCESS_COLOR
+            else:
+                color = "#38bdf8"
+            ctk.CTkLabel(row, text=f"[{status}]", width=120, text_color=color, font=ctk.CTkFont(size=11, weight="bold")).pack(side="left", padx=5)
+
+            if status in ("DRAFT", "SCRIPT_REVIEW", "SCRIPT_GENERATED"):
+                btn_edit = ctk.CTkButton(row, text="Edit Script", width=80, height=24, fg_color=BUTTON_GRAY, hover_color=BUTTON_GRAY_HOVER,
+                                         command=lambda p=pid: self.jump_to_script_review(p))
+                btn_edit.pack(side="right", padx=5, pady=5)
+            elif status in ("PENDING_REVIEW", "NEEDS_REGENERATION", "RENDERED", "APPROVED"):
+                btn_rev = ctk.CTkButton(row, text="Review", width=70, height=24, fg_color="#6366f1", hover_color="#4f46e5",
+                                        command=lambda p=pid: self.jump_to_video_review(p))
+                btn_rev.pack(side="right", padx=5, pady=5)
+                
+                if vpath and os.path.exists(vpath):
+                    btn_watch = ctk.CTkButton(row, text="Watch", width=60, height=24, fg_color=ERROR_COLOR, hover_color="#b91c1c",
+                                            command=lambda v=vpath: webbrowser.open(f"file://{os.path.abspath(v)}"))
+                    btn_watch.pack(side="right", padx=5, pady=5)
+
         conn.close()
+
+    def jump_to_script_review(self, pipeline_id):
+        self.tabview.set("📝 Script Review")
+        self.load_script_pipeline(pipeline_id)
+
+    def jump_to_video_review(self, pipeline_id):
+        self.tabview.set("🎬 Review & Approve")
+        self.load_review_pipeline(pipeline_id)
 
     # ── Script Review Helpers ────────────────────────────────────────────────
     def refresh_script_queue(self):
@@ -568,17 +676,17 @@ class App(ctk.CTk):
         self.script_beat_widgets = []
 
         for idx, beat in enumerate(beats):
-            card = ctk.CTkFrame(self.script_beats_scroll, fg_color="#1e293b", corner_radius=8)
+            card = ctk.CTkFrame(self.script_beats_scroll, fg_color=CARD_BG, corner_radius=20)
             card.pack(fill="x", padx=10, pady=5)
 
-            lbl_title = ctk.CTkLabel(card, text=f"Beat {idx+1} — Action: {beat.get('visual_action', 'text_only')}", font=ctk.CTkFont(size=12, weight="bold"), text_color="#38bdf8")
+            lbl_title = ctk.CTkLabel(card, text=f"Beat {idx+1} — Action: {beat.get('visual_action', 'text_only')}", font=ctk.CTkFont(size=12, weight="bold"), text_color=INFO_COLOR)
             lbl_title.pack(anchor="w", padx=10, pady=(5, 2))
 
             entry_text = ctk.CTkEntry(card, width=500)
             entry_text.insert(0, beat.get("text", ""))
             entry_text.pack(fill="x", padx=10, pady=5)
 
-            btn_single_regen = ctk.CTkButton(card, text="Regenerate Beat ↻", width=120, height=26, fg_color="#334155", command=lambda b_idx=idx, e=entry_text: self.regen_single_beat_event(pipeline_id, b_idx, e.get()))
+            btn_single_regen = ctk.CTkButton(card, text="Regenerate Beat ↻", width=120, height=26, fg_color=BUTTON_GRAY, command=lambda b_idx=idx, e=entry_text: self.regen_single_beat_event(pipeline_id, b_idx, e.get()))
             btn_single_regen.pack(anchor="e", padx=10, pady=(0, 5))
 
             self.script_beat_widgets.append({"index": idx, "entry": entry_text, "beat": beat})
@@ -605,6 +713,26 @@ class App(ctk.CTk):
 
         ver = script_review_manager.save_script_edit(self.selected_script_pipeline_id, updated_beats, edit_note="Edited in GUI")
         messagebox.showinfo("Script Saved", f"Saved script draft version v{ver}.")
+
+    def delete_script_event(self):
+        """
+        Handles the deletion of a script draft. Requires the user to input a reason.
+        """
+        if not self.selected_script_pipeline_id:
+            return
+        reason = ctk.CTkInputDialog(text="Enter reason for deleting this script:", title="Delete Script").get_input()
+        if not reason:
+            messagebox.showerror("Validation Error", "A reason must be provided to delete the script.")
+            return
+            
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to completely delete/discard Script #{self.selected_script_pipeline_id}?"):
+            database.delete_pipeline(self.selected_script_pipeline_id, reason)
+            self.selected_script_pipeline_id = None
+            for widget in self.script_beats_scroll.winfo_children():
+                widget.destroy()
+            self.script_header_lbl.configure(text="Select a script from the queue on the left")
+            self.refresh_script_queue()
+            self.update_dashboard()
 
     def approve_script_event(self):
         if not self.selected_script_pipeline_id:
@@ -673,6 +801,15 @@ class App(ctk.CTk):
         p = database.get_pipeline(self.selected_review_pipeline_id)
         if p and p.get("video_path") and os.path.exists(p["video_path"]):
             webbrowser.open(f"file://{os.path.abspath(p['video_path'])}")
+        else:
+            messagebox.showerror("Error", "Video file not found.")
+
+    def reveal_video_event(self):
+        if not self.selected_review_pipeline_id: return
+        p = database.get_pipeline(self.selected_review_pipeline_id)
+        if p and p.get("video_path") and os.path.exists(p["video_path"]):
+            import subprocess
+            subprocess.run(["open", "-R", os.path.abspath(p["video_path"])])
         else:
             messagebox.showerror("Error", "Video file not found.")
 
@@ -773,15 +910,42 @@ class App(ctk.CTk):
         messagebox.showinfo("Saved", "Draft changes saved.")
 
     def reject_video_event(self):
+        """
+        Rejects a rendered video and sends it back to the script review stage.
+        Requires a rejection reason.
+        """
         if not self.selected_review_pipeline_id: return
         pid = self.selected_review_pipeline_id
         reason = ctk.CTkInputDialog(text="Enter rejection reason:", title="Reject Video").get_input()
-        if reason:
-            transition(pid, PipelineStatus.REJECTED, note=reason)
-            transition(pid, PipelineStatus.SCRIPT_REVIEW)
-            messagebox.showinfo("Rejected", f"Pipeline #{pid} routed back to Script Review.")
+        if not reason:
+            messagebox.showerror("Validation Error", "A rejection reason is required.")
+            return
+            
+        transition(pid, PipelineStatus.REJECTED, note=reason)
+        transition(pid, PipelineStatus.SCRIPT_REVIEW)
+        messagebox.showinfo("Rejected", f"Pipeline #{pid} routed back to Script Review.")
+        self.refresh_review_queue()
+        self.refresh_script_queue()
+
+    def delete_video_event(self):
+        """
+        Permanently deletes a video pipeline and its files. Requires a reason.
+        """
+        if not self.selected_review_pipeline_id: return
+        reason = ctk.CTkInputDialog(text="Enter reason for deleting this video:", title="Delete Video").get_input()
+        if not reason:
+            messagebox.showerror("Validation Error", "A reason must be provided to delete the video.")
+            return
+
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to completely delete/discard Video #{self.selected_review_pipeline_id}?"):
+            database.delete_pipeline(self.selected_review_pipeline_id, reason)
+            self.selected_review_pipeline_id = None
+            self.entry_meta_title.delete(0, "end")
+            self.txt_meta_desc.delete("1.0", "end")
+            self.entry_meta_tags.delete(0, "end")
+            self.timeline_canvas.delete("all")
             self.refresh_review_queue()
-            self.refresh_script_queue()
+            self.update_dashboard()
 
     def approve_and_upload_event(self):
         if not self.selected_review_pipeline_id: return
@@ -928,9 +1092,25 @@ class App(ctk.CTk):
         self.sidebar_button_run.configure(state="normal")
 
     def clear_logs(self):
+        """Clears the console output textbox."""
         self.log_textbox.configure(state="normal")
         self.log_textbox.delete("1.0", "end")
         self.log_textbox.configure(state="disabled")
+
+    def set_output_dir_event(self):
+        """Allows user to select a default output directory for videos."""
+        directory = filedialog.askdirectory(title="Select Output Directory")
+        if directory:
+            # Save the directory to the system config in the database
+            conn = sqlite3.connect(database.DB_PATH)
+            cursor = conn.cursor()
+            cursor.execute('''
+            INSERT OR REPLACE INTO system_config (key, value, updated_at)
+            VALUES (?, ?, ?)
+            ''', ("output_directory", directory, datetime.now()))
+            conn.commit()
+            conn.close()
+            messagebox.showinfo("Success", f"Output directory set to:\n{directory}")
 
     def check_quota_event(self):
         quota_info = quota_manager.get_quota_info()
