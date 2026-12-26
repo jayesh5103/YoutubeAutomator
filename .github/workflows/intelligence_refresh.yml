@@ -1,8 +1,9 @@
 name: Intelligence Refresh (Weekly)
 
 on:
-  schedule:
-    - cron: '0 0 * * 0'   # Every Sunday midnight UTC
+  # Re-enable schedule once GOOGLE_CLIENT_SECRETS is configured:
+  # schedule:
+  #   - cron: '0 0 * * 0'
   workflow_dispatch:
 
 jobs:
@@ -25,6 +26,10 @@ jobs:
 
       - name: Restore secrets
         run: |
+          if [ -z "${{ secrets.GOOGLE_CLIENT_SECRETS }}" ]; then
+            echo "Missing GOOGLE_CLIENT_SECRETS repository secret."
+            exit 1
+          fi
           echo "${{ secrets.ENV_FILE }}" | base64 -d > .env
           echo "${{ secrets.GOOGLE_CLIENT_SECRETS }}" | base64 -d > client_secrets.json
 
