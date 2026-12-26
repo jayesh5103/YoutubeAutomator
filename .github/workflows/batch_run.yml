@@ -1,8 +1,9 @@
 name: Batch Video Generation
 
 on:
-  schedule:
-    - cron: '0 2,10,18 * * *'   # 2am, 10am, 6pm UTC = IST 7:30am, 3:30pm, 11:30pm
+  # Re-enable schedule once GOOGLE_CLIENT_SECRETS & GOOGLE_OAUTH_TOKEN secrets are configured:
+  # schedule:
+  #   - cron: '0 2,10,18 * * *'
   workflow_dispatch:              # Allow manual trigger from GitHub UI
 
 jobs:
@@ -34,6 +35,10 @@ jobs:
 
       - name: Restore secrets
         run: |
+          if [ -z "${{ secrets.GOOGLE_CLIENT_SECRETS }}" ] || [ -z "${{ secrets.GOOGLE_OAUTH_TOKEN }}" ]; then
+            echo "Missing GOOGLE_CLIENT_SECRETS or GOOGLE_OAUTH_TOKEN repository secrets."
+            exit 1
+          fi
           echo "${{ secrets.ENV_FILE }}" | base64 -d > .env
           echo "${{ secrets.GOOGLE_CLIENT_SECRETS }}" | base64 -d > client_secrets.json
           echo "${{ secrets.GOOGLE_OAUTH_TOKEN }}" | base64 -d > token.json
