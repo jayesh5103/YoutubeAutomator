@@ -3,7 +3,7 @@ from datetime import datetime
 import os
 
 # Use absolute path for DB to avoid GUI/Engine sync issues if run from different folders
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 DB_PATH = os.path.join(BASE_DIR, "automation.db")
 
 def init_db():

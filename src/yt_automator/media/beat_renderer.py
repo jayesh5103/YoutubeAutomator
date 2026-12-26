@@ -20,7 +20,7 @@ logger = logging.getLogger("YoutubeAutomator")
 # Keep the name MANIM_FPS to match video_editor.py imports
 MANIM_FPS = 30
 
-RENDER_DIR = os.path.dirname(os.path.abspath(__file__))
+RENDER_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 
 DEFAULT_CODE_LINES = [
     "def solve(grid):",
