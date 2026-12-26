@@ -12,8 +12,9 @@ import os
 
 # Configure detailed logging with timestamps
 log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 logging.basicConfig(
-    filename=os.path.join(os.path.dirname(os.path.abspath(__file__)), "automation.log"),
+    filename=os.path.join(_REPO_ROOT, "automation.log"),
     level=logging.INFO,
     format=log_format,
     datefmt='%Y-%m-%d %H:%M:%S'

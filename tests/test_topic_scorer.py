@@ -2,7 +2,9 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+import yt_automator  # noqa: E402,F401
 
 from topic_scorer import categorize_topic, extract_keywords, score_topic
 

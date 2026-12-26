@@ -14,7 +14,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
+      - name: Install Web Studio dependencies
+        run: pip install -r studio/requirements.txt
       - name: Syntax check
-        run: python -m compileall -q .
+        run: python -m compileall -q src studio main.py analytics_sync.py gui.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

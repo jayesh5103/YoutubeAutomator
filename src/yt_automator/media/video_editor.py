@@ -705,7 +705,8 @@ def reassemble_from_timeline(pipeline_id: int, timeline_spec: list, music_track:
         print("[Timeline] No clips left to assemble")
         return None
 
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "renders")
+    _repo_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+    out_dir = os.path.join(_repo_root, "renders")
     os.makedirs(out_dir, exist_ok=True)
     raw_output = os.path.join(out_dir, f"p{pipeline_id}_reassembled_raw.mp4")
     final_output = os.path.join(out_dir, f"p{pipeline_id}_reassembled.mp4")
